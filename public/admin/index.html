@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>THINK GLOW | Administração</title>
+  <link rel="stylesheet" href="admin.css">
+</head>
+<body>
+  <header class="topbar">
+    <a href="/" class="brand">THINK <span>GLOW</span></a>
+    <button id="logout" class="secondary" hidden>Terminar sessão</button>
+  </header>
+
+  <main class="container">
+    <section id="loading" class="panel">
+      <p>A verificar acesso administrativo...</p>
+    </section>
+
+    <section id="denied" class="panel" hidden>
+      <h1>Acesso não autorizado</h1>
+      <p id="deniedMessage">Não tens autorização para entrar.</p>
+      <a href="/" class="button">Voltar à loja</a>
+    </section>
+
+    <section id="dashboard" hidden>
+      <div class="heading">
+        <div>
+          <p class="eyebrow">THINK GLOW</p>
+          <h1>Painel administrativo</h1>
+          <p id="welcome"></p>
+        </div>
+        <span id="roleBadge" class="badge"></span>
+      </div>
+
+      <div id="ownerArea" hidden>
+        <div class="section-heading">
+          <h2>Gestão da equipa</h2>
+          <button id="refresh" class="secondary">Atualizar</button>
+        </div>
+
+        <section class="panel">
+          <h2>Criar conta de equipa</h2>
+          <form id="createStaff">
+            <label for="fullName">Nome completo</label>
+            <input id="fullName" maxlength="100" required>
+
+            <label for="email">Email</label>
+            <input id="email" type="email" required>
+
+            <label for="role">Tipo de conta</label>
+            <select id="role" required>
+              <option value="employee">Funcionário</option>
+              <option value="owner">Administrador superior (Owner)</option>
+            </select>
+
+            <fieldset id="permissionFields">
+              <legend>Permissões do funcionário</legend>
+              <label><input type="checkbox" value="manage_products"> Produtos</label>
+              <label><input type="checkbox" value="manage_variants"> Variantes</label>
+              <label><input type="checkbox" value="manage_stock"> Stock</label>
+              <label><input type="checkbox" value="manage_customers"> Clientes</label>
+              <label><input type="checkbox" value="view_reports"> Relatórios</label>
+            </fieldset>
+
+            <button class="primary" type="submit">Criar e enviar convite</button>
+            <p id="formMessage" role="status"></p>
+          </form>
+        </section>
+
+        <section class="panel">
+          <h2>Contas registadas</h2>
+          <p id="staffMessage" role="status"></p>
+          <div id="staffList"></div>
+        </section>
+      </div>
+
+      <div id="employeeArea" hidden>
+        <section class="panel">
+          <h2>Área do funcionário</h2>
+          <p>Bem-vindo à área de trabalho da THINK GLOW.</p>
+          <p>As funções disponíveis serão apresentadas de acordo com as tuas permissões.</p>
+          <div id="employeePermissions"></div>
+          <p>O módulo de encomendas será integrado na próxima etapa.</p>
+        </section>
+      </div>
+    </section>
+  </main>
+
+  <script src="admin.js"></script>
+</body>
+</html>

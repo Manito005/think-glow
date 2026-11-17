@@ -1,0 +1,104 @@
+:root {
+  color-scheme: dark;
+  --gold: #d8b15f;
+  --bg: #0b0b0d;
+  --panel: #171719;
+  --border: #34312a;
+  --muted: #aaa6a0;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: #f5f1e9;
+  font-family: Arial, sans-serif;
+}
+.topbar {
+  min-height: 68px;
+  padding: 14px 5%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--border);
+}
+.brand {
+  color: white;
+  font-weight: 800;
+  letter-spacing: 3px;
+  text-decoration: none;
+}
+.brand span { color: var(--gold); }
+.container { width: min(1050px, 92%); margin: 35px auto; }
+.heading, .section-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+}
+.eyebrow { color: var(--gold); letter-spacing: 4px; font-size: 12px; }
+h1 { font-size: clamp(25px, 5vw, 38px); margin: 8px 0; }
+h2 { font-size: 19px; }
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 15px;
+  padding: 22px;
+  margin: 20px 0;
+}
+.badge {
+  border: 1px solid var(--gold);
+  color: var(--gold);
+  border-radius: 30px;
+  padding: 8px 13px;
+  font-size: 12px;
+}
+label { display: block; margin: 15px 0 7px; color: #e9dfca; }
+input:not([type=checkbox]), select {
+  width: 100%;
+  padding: 13px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: #101012;
+  color: white;
+}
+fieldset {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  margin: 20px 0;
+  padding: 12px;
+}
+fieldset label { margin: 10px 0; }
+button, .button {
+  display: inline-block;
+  border: 0;
+  border-radius: 9px;
+  padding: 12px 17px;
+  cursor: pointer;
+  text-decoration: none;
+  font-weight: 700;
+}
+.primary {
+  width: 100%;
+  background: var(--gold);
+  color: #17130b;
+}
+.secondary, .button {
+  background: #292721;
+  color: var(--gold);
+  border: 1px solid var(--border);
+}
+.staff-card {
+  border: 1px solid var(--border);
+  padding: 15px;
+  border-radius: 10px;
+  margin-top: 12px;
+}
+.staff-card p { color: var(--muted); overflow-wrap: anywhere; }
+.staff-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.staff-actions button { margin-top: 8px; }
+#formMessage, #staffMessage { color: var(--gold); }
+[hidden] { display: none !important; }
+@media(max-width:600px) {
+  .heading, .section-heading { align-items: flex-start; }
+  .panel { padding: 16px; }
+}
