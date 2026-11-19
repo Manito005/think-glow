@@ -102,7 +102,16 @@
   }
 
   function updateRoleFields() {
-    $('permissionFields').hidden = $('role').value === 'owner';
+    const isOwner = $('role').value === 'owner';
+
+    $('permissionFields').hidden = isOwner;
+
+    $('roleInfo').textContent = isOwner
+      ? 'Se o email já pertencer a uma conta, essa mesma conta será promovida a Owner, mantendo o UUID, email e palavra-passe. Se ainda não existir conta, será enviado um convite.'
+      : 'Será criado um perfil de funcionário. Se o email já pertencer a uma conta existente, essa mesma conta será utilizada.';
+
+    $('createStaff').querySelector('button[type="submit"]').textContent =
+      isOwner ? 'Promover conta para Owner' : 'Criar conta e enviar convite';
   }
 
   async function initialize() {
@@ -142,7 +151,9 @@
 
     const button = event.submitter;
     button.disabled = true;
-    $('formMessage').textContent = 'A enviar convite...';
+    $('formMessage').textContent = role === 'owner'
+      ? 'A promover conta para Owner...'
+      : 'A criar ou atualizar perfil de funcionário...';
 
     const role = $('role').value;
     const permissions = role === 'owner'

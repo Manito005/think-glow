@@ -55,13 +55,19 @@
               <option value="owner">Administrador superior (Owner)</option>
             </select>
 
+            <p id="roleInfo" role="status">
+              Será enviado um convite para criar uma conta de funcionário.
+            </p>
+
             <fieldset id="permissionFields">
               <legend>Permissões do funcionário</legend>
               <label><input type="checkbox" value="manage_products"> Produtos</label>
               <label><input type="checkbox" value="manage_variants"> Variantes</label>
               <label><input type="checkbox" value="manage_stock"> Stock</label>
               <label><input type="checkbox" value="manage_customers"> Clientes</label>
+              <label><input type="checkbox" value="manage_orders"> Encomendas</label>
               <label><input type="checkbox" value="view_reports"> Relatórios</label>
+              <label><input type="checkbox" value="manage_staff"> Gestão de funcionários</label>
             </fieldset>
 
             <button class="primary" type="submit">Criar e enviar convite</button>

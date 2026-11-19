@@ -551,71 +551,113 @@ async function handleAdmin(request, env, path) {
     }, 200, sessionCookies(context.session));
   }
 
+
   if (path === '/api/admin/staff' && request.method === 'POST') {
-      const context = await getStaffContext(request, env);
+    const context = await getStaffContext(request, env);
 
-      if (!context.success) {
+    if (!context.success) {
+      return json({ success: false, message: context.message }, context.status);
+    }
+
+    if (context.profile.role !== 'owner') {
+      return json({
+        success: false,
+        message: 'Apenas o Owner pode gerir funcionários.'
+      }, 403);
+    }
+
+    const body = await readBody(request);
+    const email = typeof body?.email === 'string'
+      ? body.email.trim().toLowerCase()
+      : '';
+    const fullName = typeof body?.full_name === 'string'
+      ? body.full_name.trim()
+      : '';
+    const role = body?.role;
+    const permissions = body?.permissions ?? [];
+
+    if (
+      !email ||
+      email.length > 254 ||
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
+      fullName.length < 2 ||
+      fullName.length > 100 ||
+      !['owner', 'employee'].includes(role) ||
+      !Array.isArray(permissions)
+    ) {
+      return json({
+        success: false,
+        message: 'Dados de funcionário inválidos.'
+      }, 400);
+    }
+
+    const allowed = [
+      'manage_products',
+      'manage_variants',
+      'manage_stock',
+      'manage_orders',
+      'manage_customers',
+      'view_reports',
+      'manage_staff'
+    ];
+
+    const uniquePermissions = [...new Set(permissions)];
+
+    if (
+      uniquePermissions.some(p => !allowed.includes(p)) ||
+      (role === 'owner' && uniquePermissions.length > 0)
+    ) {
+      return json({
+        success: false,
+        message: 'Permissões inválidas para este perfil.'
+      }, 400);
+    }
+
+    // Procurar uma conta existente pelo email.
+    let existingUser = null;
+    let page = 1;
+    const perPage = 1000;
+
+    while (!existingUser) {
+      const { data, error } =
+        await context.admin.auth.admin.listUsers({
+          page,
+          perPage
+        });
+
+      if (error) throw error;
+
+      const users = data?.users ?? [];
+      existingUser = users.find(user =>
+        user.email?.toLowerCase() === email
+      );
+
+      if (existingUser || users.length < perPage) break;
+      page++;
+    }
+
+    let newUserId;
+    let createdNewUser = false;
+
+    if (existingUser) {
+      newUserId = existingUser.id;
+
+      const { data: existingProfile, error: profileCheckError } =
+        await context.admin
+          .from('staff_profiles')
+          .select('user_id')
+          .eq('user_id', newUserId)
+          .maybeSingle();
+
+      if (profileCheckError) throw profileCheckError;
+
+      if (existingProfile) {
         return json({
           success: false,
-          message: context.message
-        }, context.status);
+          message: 'Esta conta já possui um perfil de funcionário.'
+        }, 409);
       }
-
-      const body = await readBody(request);
-      const email = typeof body?.email === 'string'
-        ? body.email.trim()
-        : '';
-      const fullName = typeof body?.full_name === 'string'
-        ? body.full_name.trim()
-        : '';
-      const role = body?.role;
-      const permissions = body?.permissions ?? [];
-
-      if (
-        !email ||
-        email.length > 254 ||
-        !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
-        fullName.length < 2 ||
-        fullName.length > 100 ||
-        !['owner', 'employee'].includes(role) ||
-        !Array.isArray(permissions)
-      ) {
-        return json({
-          success: false,
-          message: 'Dados de funcionário inválidos.'
-        }, 400);
-      }
-
-      const isOwner = context.profile.role === 'owner';
-
-      if (!isOwner) {
-        return json({
-          success: false,
-          message: 'Apenas um administrador superior pode criar contas.'
-        }, 403);
-      }
-
-      const allowed = [
-        'manage_products',
-        'manage_variants',
-        'manage_stock',
-        'manage_orders',
-        'manage_customers',
-        'view_reports'
-      ];
-
-      const uniquePermissions = [...new Set(permissions)];
-
-      if (
-        uniquePermissions.some(p => !allowed.includes(p)) ||
-        (role === 'owner' && uniquePermissions.length > 0)
-      ) {
-        return json({
-          success: false,
-          message: 'Permissões inválidas para este perfil.'
-        }, 400);
-      }
-
+    } else {
       const { data: invited, error: inviteError } =
         await context.admin.auth.admin.inviteUserByEmail(email, {
           data: { full_name: fullName },
@@ -625,84 +667,59 @@ async function handleAdmin(request, env, path) {
       if (inviteError || !invited.user) {
         return json({
           success: false,
-          message: 'Não foi possível convidar esta conta. Verifica se o email já está registado.'
+          message: 'Não foi possível convidar esta conta.'
         }, 400);
       }
 
-      const newUserId = invited.user.id;
+      newUserId = invited.user.id;
+      createdNewUser = true;
+    }
 
-      const { error: profileError } = await context.admin
-        .from('staff_profiles')
-        .insert({
-          user_id: newUserId,
-          full_name: fullName,
-          role,
-          active: true
-        });
+    const { data: createdProfile, error: createProfileError } =
+      await context.admin.rpc('create_staff_profile', {
+        target_user_id: newUserId,
+        target_full_name: fullName,
+        target_role: role,
+        target_permissions: uniquePermissions
+      });
 
-      if (profileError) {
-        const { error: cleanupError } =
+    if (createProfileError || !createdProfile?.length) {
+      if (createdNewUser) {
+        const { error: cleanupUserError } =
           await context.admin.auth.admin.deleteUser(newUserId);
 
-        if (cleanupError) {
+        if (cleanupUserError) {
           console.error(
-            'Falha ao eliminar conta após erro no perfil:',
-            cleanupError.message
+            'Falha ao limpar utilizador convidado:',
+            cleanupUserError.message
           );
         }
-
-        throw new Error('Não foi possível criar o perfil do funcionário.');
       }
 
-      if (uniquePermissions.length > 0) {
-        const rows = uniquePermissions.map(permission => ({
-          user_id: newUserId,
-          permission
-        }));
+      console.error(
+        'Falha na criação transacional do perfil:',
+        createProfileError?.message || 'Nenhum perfil devolvido'
+      );
 
-        const { error: insertPermissionError } = await context.admin
-          .from('staff_permissions')
-          .insert(rows);
-
-        if (insertPermissionError) {
-          const { error: cleanupProfileError } = await context.admin
-            .from('staff_profiles')
-            .delete()
-            .eq('user_id', newUserId);
-
-          if (cleanupProfileError) {
-            console.error(
-              'Falha ao eliminar perfil após erro nas permissões:',
-              cleanupProfileError.message
-            );
-          }
-
-          const { error: cleanupUserError } =
-            await context.admin.auth.admin.deleteUser(newUserId);
-
-          if (cleanupUserError) {
-            console.error(
-              'Falha ao eliminar conta após erro nas permissões:',
-              cleanupUserError.message
-            );
-          }
-
-          throw new Error('Não foi possível guardar as permissões.');
-        }
-      }
-
-      return json({
-        success: true,
-        message: 'Convite enviado e perfil criado.',
-        staff: {
-          id: newUserId,
-          email,
-          full_name: fullName,
-          role,
-          active: true
-        }
-      }, 201, sessionCookies(context.session));
+      throw new Error('Não foi possível criar o perfil e guardar as permissões.');
     }
+
+    return json({
+      success: true,
+      message: createdNewUser
+        ? 'Convite enviado e perfil criado.'
+        : role === 'owner'
+          ? 'Cliente promovido a Owner com sucesso.'
+          : 'Cliente promovido a funcionário com sucesso.',
+      staff: {
+        id: newUserId,
+        email,
+        full_name: fullName,
+        role,
+        active: true
+      }
+    }, 201, sessionCookies(context.session));
+  }
 
 
   const statusMatch = path.match(/^\/api\/admin\/staff\/([0-9a-f-]+)\/status$/i);
