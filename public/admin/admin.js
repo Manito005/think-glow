@@ -150,16 +150,16 @@
     event.preventDefault();
 
     const button = event.submitter;
-    button.disabled = true;
-    $('formMessage').textContent = role === 'owner'
-      ? 'A promover conta para Owner...'
-      : 'A criar ou atualizar perfil de funcionário...';
-
     const role = $('role').value;
     const permissions = role === 'owner'
       ? []
       : [...$('permissionFields').querySelectorAll('input:checked')]
           .map(input => input.value);
+
+    button.disabled = true;
+    $('formMessage').textContent = role === 'owner'
+      ? 'A promover conta para Owner...'
+      : 'A criar ou atualizar perfil de funcionário...';
 
     try {
       const result = await api('/api/admin/staff', {
