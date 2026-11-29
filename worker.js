@@ -471,10 +471,9 @@ async function handleAdmin(request, env, path) {
 
     const permissions = context.profile.role === 'owner'
       ? ['*']
-      : [...new Set([
-          'manage_orders',
-          ...data.map(item => item.permission)
-        ])];
+      : [...new Set(
+          (data || []).map(item => item.permission)
+        )];
 
     return json({
       success: true,
